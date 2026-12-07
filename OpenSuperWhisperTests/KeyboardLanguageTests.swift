@@ -48,6 +48,33 @@ final class KeyboardLanguageTests: XCTestCase {
         XCTAssertNil(KeyboardLanguage.resolve(declared: ["fr"], supported: ["en"]))
     }
 
+    /// Cantonese-first: a Hong Kong Chinese layout resolves to Cantonese when the engine can
+    /// transcribe it — the layout the user types Cantonese with, not a Mandarin one.
+    func testCantoneseFirstResolvesHongKongLayoutToYue() {
+        let senseVoiceish = ["auto", "zh", "en", "ja", "ko", "yue"]
+        XCTAssertEqual(KeyboardLanguage.resolve(declared: ["zh-Hant-HK"], supported: senseVoiceish,
+                                                cantoneseFirst: true), "yue")
+        XCTAssertEqual(KeyboardLanguage.resolve(declared: ["zh-Hans"], supported: senseVoiceish,
+                                                cantoneseFirst: true), "yue")
+    }
+
+    /// …but only when the engine can transcribe Cantonese. Parakeet v3 transcribes zh but
+    /// not yue, so the layout stays Mandarin there rather than naming a language the engine
+    /// would reject.
+    func testCantoneseFirstKeepsMandarinWhenTheEngineHasNoCantonese() {
+        let parakeet = ["en", "de", "es", "fr", "it", "pt", "ru", "pl", "nl", "tr", "cs", "ar", "zh", "ja"]
+        XCTAssertEqual(KeyboardLanguage.resolve(declared: ["zh-Hant-HK"], supported: parakeet,
+                                                cantoneseFirst: true), "zh")
+    }
+
+    /// And only when the preference is on: with it off, the same layout resolves to Mandarin
+    /// exactly as before.
+    func testCantoneseFirstOffKeepsMandarin() {
+        let senseVoiceish = ["auto", "zh", "en", "ja", "ko", "yue"]
+        XCTAssertEqual(KeyboardLanguage.resolve(declared: ["zh-Hant-HK"], supported: senseVoiceish,
+                                                cantoneseFirst: false), "zh")
+    }
+
     func testALayoutThatDeclaresNothingResolvesToNothing() {
         XCTAssertNil(KeyboardLanguage.resolve(declared: [], supported: whisperish))
     }

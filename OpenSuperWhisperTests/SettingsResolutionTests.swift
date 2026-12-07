@@ -156,11 +156,12 @@ final class SettingsResolutionTests: XCTestCase {
         XCTAssertTrue(settings.shouldApplyCustomDictionary)
     }
 
-    /// The values a fresh install transcribes with.
+    /// The values a fresh install transcribes with. Cantonese-first fork: Cantonese, not
+    /// English, is the fresh-install language.
     func testFreshInstallSettings() {
         let settings = Settings()
 
-        XCTAssertEqual(settings.selectedLanguage, "en")
+        XCTAssertEqual(settings.selectedLanguage, "yue")
         XCTAssertEqual(settings.translateToEnglish, false)
         XCTAssertEqual(settings.suppressBlankAudio, true)
         XCTAssertEqual(settings.showTimestamps, false)

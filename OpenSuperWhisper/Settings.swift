@@ -1532,12 +1532,15 @@ extension TranscriptionSettings {
         // without going through the dictation pipeline. They get the layout as it is now; the
         // pipeline overrides this with the layout as it was when the clip was recorded (#120).
         self.init(
-            selectedLanguage: KeyboardLanguage.language(
-                for: prefs.whisperLanguage,
-                resolved: prefs.whisperLanguage == KeyboardLanguage.selectionCode
-                    ? KeyboardLanguage.current(engine: prefs.selectedEngine,
-                                               fluidAudioModelVersion: prefs.fluidAudioModelVersion)
-                    : nil),
+            selectedLanguage: LanguageUtil.applyingCantoneseFirst(
+                to: KeyboardLanguage.language(
+                    for: prefs.whisperLanguage,
+                    resolved: prefs.whisperLanguage == KeyboardLanguage.selectionCode
+                        ? KeyboardLanguage.current(engine: prefs.selectedEngine,
+                                                   fluidAudioModelVersion: prefs.fluidAudioModelVersion,
+                                                   cantoneseFirst: prefs.cantoneseFirst)
+                        : nil),
+                enabled: prefs.cantoneseFirst),
             translateToEnglish: prefs.translateToEnglish,
             suppressBlankAudio: prefs.suppressBlankAudio,
             showTimestamps: prefs.showTimestamps,

@@ -47,6 +47,7 @@ final class DefaultsKeySnapshotTests: XCTestCase {
         "beamSize",
         "builtInModelFileName",
         "cachedRemoteModels",
+        "cantoneseFirst",
         "clipboardRestoreDelayMs",
         "contextAwareModelMode",
         "crashReportMode",
@@ -204,6 +205,7 @@ final class DefaultsKeySnapshotTests: XCTestCase {
         assertWrites("selectedWhisperModelPath") { prefs.selectedWhisperModelPath = "/m.bin" }
         assertWrites("fluidAudioModelVersion") { prefs.fluidAudioModelVersion = "v2" }
         assertWrites("whisperLanguage") { prefs.whisperLanguage = "fr" }
+        assertWrites("cantoneseFirst") { prefs.cantoneseFirst = false }
         assertWrites("writingStyleID") { prefs.writingStyleID = WritingStyle.proID }
         assertWrites("customWritingStylesData") {
             prefs.customWritingStyles = [WritingStyle(name: "Charity", instructions: "Warm.")]
@@ -392,7 +394,9 @@ final class DefaultsKeySnapshotTests: XCTestCase {
         XCTAssertNil(prefs.selectedWhisperModelPath)
         XCTAssertNil(prefs.selectedModelPath)
         XCTAssertEqual(prefs.fluidAudioModelVersion, "v3")
-        XCTAssertEqual(prefs.whisperLanguage, "en")
+        // Cantonese-first fork: fresh installs dictate Cantonese, not English.
+        XCTAssertEqual(prefs.whisperLanguage, "yue")
+        XCTAssertEqual(prefs.cantoneseFirst, true)
         XCTAssertEqual(prefs.translateToEnglish, false)
         XCTAssertEqual(prefs.suppressBlankAudio, true)
         XCTAssertEqual(prefs.showTimestamps, false)

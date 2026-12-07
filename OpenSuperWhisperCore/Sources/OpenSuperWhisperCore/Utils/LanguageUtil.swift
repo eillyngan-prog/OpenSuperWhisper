@@ -41,6 +41,16 @@ public class LanguageUtil {
         curatedNames[code] ?? whisperName(for: code) ?? code
     }
 
+    /// Cantonese-first: when the preference is on, a Chinese selection means Cantonese.
+    ///
+    /// Pure, so both the app and the tests can share it: the pipeline, the settings factory and
+    /// onboarding all resolve through it, and a caller that passes `enabled: false` gets the
+    /// code back untouched. Only `"zh"` maps; `"auto"` still means auto-detect, and a language
+    /// already chosen as `"yue"` is left alone.
+    public static func applyingCantoneseFirst(to code: String, enabled: Bool) -> String {
+        enabled && code == "zh" ? "yue" : code
+    }
+
     private static let whisperCodes: [String] = {
         let maxId = MyWhisperContext.langMaxId()
         guard maxId >= 0 else { return [] }
@@ -57,6 +67,7 @@ public class LanguageUtil {
         "auto": "Auto-detect",
         "en": "English",
         "zh": "Chinese",
+        "yue": "Cantonese",
         "de": "German",
         "es": "Spanish",
         "ru": "Russian",

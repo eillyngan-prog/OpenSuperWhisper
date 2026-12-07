@@ -9,6 +9,10 @@ final class SenseVoiceEngine: TranscriptionEngine {
     var engineName: String { "SenseVoice" }
 
     private var recognizer: SenseVoiceRecognizer?
+    /// The language the loaded recognizer was built for (`""` = auto-detect). The recognizer
+    /// holds its language once built, so a different language needs a rebuild — done lazily in
+    /// `transcribeAudio`, which is the only place the clip's language is known.
+    private var builtLanguage: String?
     private var isCancelled = false
 
     init() {}
@@ -16,13 +20,34 @@ final class SenseVoiceEngine: TranscriptionEngine {
     var isModelLoaded: Bool { recognizer != nil }
 
     func initialize() async throws {
+        try loadRecognizer(language: "")
+    }
+
+    /// The SenseVoice language for a selected language. SenseVoice only knows zh/en/ja/ko/yue;
+    /// anything else (including a language another engine supports) falls back to auto-detect
+    /// rather than handing sherpa a value it cannot use.
+    static func senseVoiceLanguage(for selectedLanguage: String) -> String {
+        switch selectedLanguage {
+        case "auto": return ""
+        case "yue", "zh", "en", "ja", "ko": return selectedLanguage
+        default: return ""
+        }
+    }
+
+    private func loadRecognizer(language: String) throws {
         let mgr = SenseVoiceModelManager.shared
         guard mgr.isDownloaded else { throw TranscriptionError.contextInitializationFailed }
 
-        recognizer = SenseVoiceRecognizer(modelPath: mgr.modelPath.path, tokensPath: mgr.tokensPath.path)
+        recognizer = SenseVoiceRecognizer(modelPath: mgr.modelPath.path, tokensPath: mgr.tokensPath.path,
+                                          language: language)
+        builtLanguage = language
     }
 
     func transcribeAudio(url: URL, settings: TranscriptionSettings) async throws -> String {
+        let language = Self.senseVoiceLanguage(for: settings.selectedLanguage)
+        if language != builtLanguage {
+            try loadRecognizer(language: language)
+        }
         guard let recognizer else { throw TranscriptionError.contextInitializationFailed }
         isCancelled = false
 
