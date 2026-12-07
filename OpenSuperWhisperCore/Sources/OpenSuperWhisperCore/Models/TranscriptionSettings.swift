@@ -4,7 +4,7 @@ import Foundation
 /// builds it from its preferences (`Settings()` there); a host without them uses the memberwise
 /// initialiser.
 public struct TranscriptionSettings: Sendable {
-    public static let asianLanguages: Set<String> = ["zh", "ja", "ko"]
+    public static let asianLanguages: Set<String> = ["zh", "yue", "ja", "ko"]
 
     public var selectedLanguage: String
     public var translateToEnglish: Bool

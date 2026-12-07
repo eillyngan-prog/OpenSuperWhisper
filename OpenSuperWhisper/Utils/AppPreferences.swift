@@ -291,8 +291,15 @@ final class AppPreferences {
     @UserDefault(key: "fluidAudioModelVersion", defaultValue: "v3")
     var fluidAudioModelVersion: String
     
-    @UserDefault(key: "whisperLanguage", defaultValue: "en")
+    @UserDefault(key: "whisperLanguage", defaultValue: "yue")
     var whisperLanguage: String
+
+    /// Cantonese-first: when on, a Chinese selection (a `"zh"` preference, a `zh-Hant-HK`
+    /// keyboard layout, or a `zh` system language at onboarding) is treated as Cantonese
+    /// (`"yue"`) instead of Mandarin. On by default in this fork; turning it off restores
+    /// the upstream behaviour, where `"zh"` means Mandarin.
+    @UserDefault(key: "cantoneseFirst", defaultValue: true)
+    var cantoneseFirst: Bool
     
     // Transcription settings
     @UserDefault(key: "translateToEnglish", defaultValue: false)
@@ -767,7 +774,8 @@ final class AppPreferences {
         Self.cleanupLanguage(
             stored: whisperLanguage, translateToEnglish: translateToEnglish,
             keyboardLanguage: { [self] in
-                KeyboardLanguage.current(engine: selectedEngine, fluidAudioModelVersion: fluidAudioModelVersion)
+                KeyboardLanguage.current(engine: selectedEngine, fluidAudioModelVersion: fluidAudioModelVersion,
+                                         cantoneseFirst: cantoneseFirst)
             })
     }
 

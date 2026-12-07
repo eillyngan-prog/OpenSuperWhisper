@@ -246,6 +246,13 @@ final class DictationPipeline: ObservableObject {
         settings.snippetTriggers = AppPreferences.shared.dictationSnippetTriggers
         settings.selectedLanguage = KeyboardLanguage.language(for: settings.selectedLanguage,
                                                               resolved: item.context.keyboardLanguage)
+        // Cantonese-first: the layout resolved at record time may still say "zh" — a stored
+        // "zh" from before the preference existed, or a layout on an engine without "yue".
+        // Settings() already maps it, but the pipeline re-resolves from the record-time
+        // layout, so map it here too. A no-op when it is already "yue", and every engine
+        // either supports "yue", ignores the language, or degrades gracefully without it.
+        settings.selectedLanguage = LanguageUtil.applyingCantoneseFirst(
+            to: settings.selectedLanguage, enabled: AppPreferences.shared.cantoneseFirst)
         do {
             let rawText: String
             if let clip = item.tempURL {

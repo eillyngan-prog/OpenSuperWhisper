@@ -72,9 +72,14 @@ class OnboardingViewModel: ObservableObject {
 
     init(system: OnboardingSystem = .live) {
         self.system = system
-        let language = OnboardingLanguageDefault.pick(appLanguage: system.appLanguage,
-                                                      preferredLanguages: system.preferredLanguages,
-                                                      available: LanguageUtil.availableLanguages)
+        // Cantonese-first: a zh-Hant-HK system picks Cantonese from the start rather than
+        // Mandarin. An explicit picker choice later is respected — this only sets the initial
+        // value, and the dictation-time mapping applies the preference anyway.
+        let language = LanguageUtil.applyingCantoneseFirst(
+            to: OnboardingLanguageDefault.pick(appLanguage: system.appLanguage,
+                                               preferredLanguages: system.preferredLanguages,
+                                               available: LanguageUtil.availableLanguages),
+            enabled: AppPreferences.shared.cantoneseFirst)
         AppPreferences.shared.whisperLanguage = language
         self.selectedLanguage = language
         self.useAsianAutocorrect = AppPreferences.shared.useAsianAutocorrect

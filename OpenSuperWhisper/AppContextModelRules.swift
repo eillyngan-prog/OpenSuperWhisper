@@ -107,7 +107,8 @@ final class RecordingContext {
         let title = SourceCapture.focusedWindowTitle()
         let layoutLanguage = prefs.whisperLanguage == KeyboardLanguage.selectionCode
             ? KeyboardLanguage.current(engine: prefs.selectedEngine,
-                                       fluidAudioModelVersion: prefs.fluidAudioModelVersion)
+                                       fluidAudioModelVersion: prefs.fluidAudioModelVersion,
+                                       cantoneseFirst: prefs.cantoneseFirst)
             : nil
         update(appName: front.localizedName, bundleID: bundle, host: host,
                fullURL: url, windowTitle: title,

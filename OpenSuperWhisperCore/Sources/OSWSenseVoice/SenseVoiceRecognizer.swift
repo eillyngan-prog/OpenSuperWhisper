@@ -6,10 +6,13 @@ internal import sherpa_onnx
 public final class SenseVoiceRecognizer {
     private let recognizer: SherpaOnnxOfflineRecognizer
 
-    public init(modelPath: String, tokensPath: String) {
+    /// - Parameters:
+    ///   - language: the SenseVoice language to force (`"yue"` for Cantonese). `""` keeps
+    ///     auto-detect among zh/en/ja/ko/yue, as before.
+    public init(modelPath: String, tokensPath: String, language: String = "") {
         let svConfig = sherpaOnnxOfflineSenseVoiceModelConfig(
             model: modelPath,
-            language: "",                     // "" = auto-detect among zh/en/ja/ko/yue
+            language: language,               // "" = auto-detect among zh/en/ja/ko/yue
             useInverseTextNormalization: true // punctuation + digits
         )
         let modelConfig = sherpaOnnxOfflineModelConfig(

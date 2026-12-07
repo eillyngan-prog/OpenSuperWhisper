@@ -28,12 +28,17 @@ enum KeyboardLanguage {
     /// code lists, so the tag is tried whole and then by its primary subtag. Matching against
     /// the supported list rather than a table of our own means a layout can never select a
     /// language the current engine would reject.
-    static func resolve(declared: [String], supported: [String]) -> String? {
+    ///
+    /// Cantonese-first (`cantoneseFirst: true`): a layout that resolves to `"zh"` resolves to
+    /// `"yue"` instead, but only when the engine supports Cantonese — an engine without it
+    /// keeps `"zh"`, which it can transcribe.
+    static func resolve(declared: [String], supported: [String], cantoneseFirst: Bool = false) -> String? {
         guard let tag = declared.first?.lowercased() else { return nil }
         if supported.contains(tag) { return tag }
         guard let primary = tag.split(separator: "-").first.map(String.init),
               supported.contains(primary)
         else { return nil }
+        if cantoneseFirst, primary == "zh", supported.contains("yue") { return "yue" }
         return primary
     }
 
@@ -50,9 +55,11 @@ enum KeyboardLanguage {
     /// Read the active input source and resolve it in one step, for the engine selected now.
     /// Called at record time, never at transcription time: the layout will often have changed
     /// by then, and the clip belongs to the one that was active when the user spoke.
-    static func current(engine: String, fluidAudioModelVersion: String) -> String? {
+    static func current(engine: String, fluidAudioModelVersion: String,
+                        cantoneseFirst: Bool = false) -> String? {
         let supported = EngineCapabilities.supportedLanguages(
             engine: engine, fluidAudioModelVersion: fluidAudioModelVersion)
-        return resolve(declared: KeyboardLayoutProvider.inputSourceLanguages(), supported: supported)
+        return resolve(declared: KeyboardLayoutProvider.inputSourceLanguages(), supported: supported,
+                       cantoneseFirst: cantoneseFirst)
     }
 }
