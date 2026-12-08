@@ -11,8 +11,9 @@ import Foundation
 /// so `EveryEngineFinishesTests` checks that they all do.
 enum TranscriptionPostProcessing {
 
-    /// Trims, converts Simplified to Traditional when the user asked for it, applies Asian
-    /// autocorrect and the custom dictionary, and reports silence.
+    /// Trims, converts Simplified to Traditional and spoken forms to written ones when the
+    /// user asked for it, applies Asian autocorrect and the custom dictionary, and reports
+    /// silence.
     ///
     /// The order is not arbitrary: autocorrect rewrites spacing inside CJK text, and dictionary
     /// rules match on word boundaries, so running the dictionary first would have it matching
@@ -36,6 +37,11 @@ enum TranscriptionPostProcessing {
 
         if settings.shouldConvertToTraditionalChinese && !processed.isEmpty {
             processed = TraditionalChineseConverter.convert(processed)
+            // Spoken forms become written ones, still under the same gate and still before
+            // the dictionary: the dictionary's pairs are written in Traditional characters,
+            // so they must match against Traditional text, and a spoken form the dictionary
+            // names (e.g. 上班, produced here from 返工) has to exist before it can match.
+            processed = TraditionalChineseConverter.convertSpokenToWritten(processed)
         }
 
         if settings.shouldApplyCustomDictionary {

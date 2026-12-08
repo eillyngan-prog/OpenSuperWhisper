@@ -118,6 +118,11 @@ public enum CustomDictionary {
     /// substrings inside larger words are left untouched (e.g. a rule for "cat"
     /// will not touch "category"). The replacement string is inserted verbatim,
     /// preserving the casing the user typed.
+    ///
+    /// The boundary is CJK-aware: Chinese, Japanese and Korean are written without spaces,
+    /// so a rule whose edge is a CJK character matches as a substring — a rule for 咗 fires
+    /// mid-sentence, and a rule for "GitHub" fires inside "去GitHub上面" — while a Latin
+    /// rule still does not match inside a longer Latin word.
     public static func apply(_ text: String, entries: [CustomDictionaryEntry]) -> String {
         guard !text.isEmpty, !entries.isEmpty else { return text }
 
@@ -146,11 +151,16 @@ public enum CustomDictionary {
                     template = replacement
                 } else {
                     let escaped = NSRegularExpression.escapedPattern(for: trigger)
-                    // Only add a \b assertion where the adjacent character of the search
-                    // term is itself a word character — otherwise the boundary never
-                    // matches for terms that start/end with punctuation (e.g. "C++").
-                    let leadingBoundary = isWordCharacter(trigger.first) ? "\\b" : ""
-                    let trailingBoundary = isWordCharacter(trigger.last) ? "\\b" : ""
+                    // A word boundary, CJK-aware. ICU's \b treats a Han ideograph and a
+                    // Latin letter as the same word, so it reports no boundary between them:
+                    // a rule for "GitHub" never matched inside "去GitHub上面", and a rule for
+                    // 咗 never matched mid-sentence. Each CJK character is a word on its own,
+                    // so a trigger whose edge is one needs no assertion on that side at all;
+                    // otherwise the neighbour must not be a word character outside the CJK
+                    // scripts (verified against ICU: "cat" still does not match "category",
+                    // "café" still does not match "cafés", "GitHub" now matches next to CJK).
+                    let leadingBoundary = boundaryAssertion(for: trigger.first, leading: true)
+                    let trailingBoundary = boundaryAssertion(for: trigger.last, leading: false)
 
                     // Punctuation has to swallow the space on the side it belongs to, or an
                     // opening quote lands as `he said " hello`. Only horizontal space is eaten:
@@ -315,8 +325,79 @@ public enum CustomDictionary {
         boostTerms(entries: entries).joined(separator: ", ")
     }
 
+    /// The Cantonese starter set (Task 3): the names, terms and code-switch words the
+    /// engines mis-hear regardless of style. Identity entries — the word is both trigger
+    /// and replacement — with alternates for the common mis-hearings, so they also steer
+    /// recognition (`boostsRecognition` stays on). Seeded once by the app; see
+    /// `AppPreferences.seedCantoneseDictionaryIfNeeded`.
+    ///
+    /// The spoken → written pairs (咗 → 了, 喺 → 在, …) are deliberately NOT here. Every
+    /// entry in the dictionary rewrites whenever the dictionary is on, so seeding them
+    /// would rewrite spoken forms even with conversion off. They live in
+    /// `TraditionalChineseConverter.spokenToWritten` instead, gated on the conversion
+    /// toggle.
+    public static let cantoneseStarterEntries: [CustomDictionaryEntry] = [
+        CustomDictionaryEntry(original: "GitHub", replacement: "GitHub",
+                              alternates: ["git hub", "get hub"]),
+        CustomDictionaryEntry(original: "VS Code", replacement: "VS Code",
+                              alternates: ["vs code", "v s code"]),
+        CustomDictionaryEntry(original: "MacBook", replacement: "MacBook",
+                              alternates: ["mac book"]),
+        CustomDictionaryEntry(original: "iPhone", replacement: "iPhone"),
+        CustomDictionaryEntry(original: "WhatsApp", replacement: "WhatsApp",
+                              alternates: ["whats app", "what's app"]),
+        CustomDictionaryEntry(original: "Muse", replacement: "Muse"),
+        CustomDictionaryEntry(original: "Claude", replacement: "Claude"),
+        CustomDictionaryEntry(original: "Cursor", replacement: "Cursor"),
+        CustomDictionaryEntry(original: "eillyngan", replacement: "eillyngan"),
+        CustomDictionaryEntry(original: "PR", replacement: "PR"),
+        CustomDictionaryEntry(original: "repo", replacement: "repo"),
+        CustomDictionaryEntry(original: "deadline", replacement: "deadline"),
+        CustomDictionaryEntry(original: "check-in", replacement: "check-in",
+                              alternates: ["check in"]),
+        CustomDictionaryEntry(original: "standup", replacement: "standup",
+                              alternates: ["stand up"]),
+        CustomDictionaryEntry(original: "TypeScript", replacement: "TypeScript",
+                              alternates: ["type script"]),
+        CustomDictionaryEntry(original: "SwiftUI", replacement: "SwiftUI",
+                              alternates: ["swift ui", "swift u i"]),
+    ]
+
     private static func isWordCharacter(_ character: Character?) -> Bool {
         guard let character = character else { return false }
         return character.isLetter || character.isNumber || character == "_"
+    }
+
+    /// A word character for boundary purposes: any letter, number or underscore EXCEPT a
+    /// character from a script written without spaces between words. Used inside a lookaround
+    /// (see `boundaryAssertion`); the set subtraction is ICU syntax, verified against ICU
+    /// directly before this shipped.
+    private static let nonCJKWordCharacter =
+        "[\\p{L}\\p{N}_--[\\p{Han}\\p{Hiragana}\\p{Katakana}\\p{Hangul}]]"
+
+    /// The boundary assertion for one edge of a literal trigger. Nothing when the edge is
+    /// punctuation (e.g. the trailing edge of "C++", which ends in "+") or a CJK character
+    /// (each one is a word on its own, so a substring match is the right semantic).
+    /// Otherwise a lookaround saying the neighbour is not a word character outside the
+    /// CJK scripts.
+    private static func boundaryAssertion(for edge: Character?, leading: Bool) -> String {
+        guard let edge, isWordCharacter(edge), !isCJK(edge) else { return "" }
+        return leading ? "(?<!\(nonCJKWordCharacter))" : "(?!\(nonCJKWordCharacter))"
+    }
+
+    /// Whether the character belongs to a script written without spaces between words: Han
+    /// ideographs, Hiragana, Katakana, Hangul. Checked on the first scalar — these scripts
+    /// live in the Basic Multilingual Plane (and Extension B for Han), so the first scalar
+    /// is the character itself for anything this cares about.
+    private static func isCJK(_ character: Character) -> Bool {
+        guard let scalar = character.unicodeScalars.first else { return false }
+        switch scalar.value {
+        case 0x4E00...0x9FFF, 0x3400...0x4DBF, 0x20000...0x2A6DF, // CJK Unified + Extensions A/B
+             0x3040...0x309F, 0x30A0...0x30FF,                    // Hiragana, Katakana
+             0xAC00...0xD7AF, 0x1100...0x11FF:                    // Hangul Syllables, Jamo
+            return true
+        default:
+            return false
+        }
     }
 }

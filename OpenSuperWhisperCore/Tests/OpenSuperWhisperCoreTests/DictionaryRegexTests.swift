@@ -76,6 +76,40 @@ final class DictionaryRegexTests: CoreTestCase {
         XCTAssertEqual(CustomDictionary.apply("category cat", entries: [entry]), "category dog")
     }
 
+    // MARK: - Boundaries are CJK-aware (Task 3)
+
+    /// ICU's `\b` reports no boundary between a Han ideograph and a Latin letter, so a
+    /// rule for an English term never fired inside Cantonese text. The boundary is now a
+    /// lookaround that treats CJK characters as word edges: "github" becomes "GitHub"
+    /// even when it sits directly against Cantonese words.
+    func testLatinTermsMatchNextToCantonese() {
+        let entry = CustomDictionaryEntry(original: "github", replacement: "GitHub")
+
+        XCTAssertEqual(CustomDictionary.apply("去github上面開咗個PR", entries: [entry]),
+                       "去GitHub上面開咗個PR")
+        XCTAssertEqual(CustomDictionary.apply("I use github daily", entries: [entry]),
+                       "I use GitHub daily")
+    }
+
+    /// Each CJK character is a word on its own, so a Cantonese trigger matches
+    /// mid-sentence with no boundary assertion at all.
+    func testCantoneseTriggersMatchMidSentence() {
+        let entry = CustomDictionaryEntry(original: "咗", replacement: "了")
+
+        XCTAssertEqual(CustomDictionary.apply("我尋日去咗超市", entries: [entry]),
+                       "我尋日去了超市")
+    }
+
+    /// The fix does not loosen Latin: "café" still does not match inside "cafés", and a
+    /// term starting or ending with punctuation still needs no boundary ("C++" is
+    /// covered above).
+    func testAccentedLatinStillKeepsItsBoundaries() {
+        let entry = CustomDictionaryEntry(original: "café", replacement: "cafe")
+
+        XCTAssertEqual(CustomDictionary.apply("cafés", entries: [entry]), "cafés")
+        XCTAssertEqual(CustomDictionary.apply("au café", entries: [entry]), "au cafe")
+    }
+
     // MARK: - Bad patterns must be harmless
 
     func testAPatternThatDoesNotCompileIsSkipped() {

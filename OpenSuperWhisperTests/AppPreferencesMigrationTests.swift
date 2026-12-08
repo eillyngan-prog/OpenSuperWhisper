@@ -47,8 +47,10 @@ final class AppPreferencesMigrationTests: XCTestCase {
         prefs.runMigrations()
 
         XCTAssertEqual(scratch.writtenKeys,
-                       ["appContextProfilesData", "appInsertionRulesData", "didMigrateDictionaryBoostSwitch",
-                        "didSeedAppContextPresets", "didSeedTerminalInsertionRules", "indicatorLayout", "offeredAppContextPresets",
+                       ["appContextProfilesData", "appInsertionRulesData", "customDictionaryData",
+                        "customDictionaryEnabled", "didMigrateDictionaryBoostSwitch",
+                        "didSeedAppContextPresets", "didSeedCantoneseDictionary",
+                        "didSeedTerminalInsertionRules", "indicatorLayout", "offeredAppContextPresets",
                         "perAppDisabledBundleIDs", "recordingTriggers"])
         XCTAssertEqual(prefs.selectedEngine, "whisper")
         XCTAssertNil(defaults.object(forKey: "aiBackend"))
@@ -513,13 +515,21 @@ final class AppPreferencesMigrationTests: XCTestCase {
         [dictionaryWord, dictionaryCorrection, dictionaryCommand, dictionaryPattern]
     }
 
+    /// The boost switches of the entries the test stored, ignoring the Cantonese starter
+    /// entries the seed appends after them on the same run.
+    private var storedBoosts: [Bool] {
+        let stored = storedDictionary.map(\.original)
+        return prefs.customDictionaryEntries.filter { stored.contains($0.original) }
+            .map(\.boostsRecognition)
+    }
+
     func testBoostSwitchLeftOffSwitchesOffEveryEntryButNewWords() {
         defaults.set(false, forKey: "customDictionaryBoostEnabled")
         prefs.customDictionaryEntries = storedDictionary
 
         prefs.runMigrations()
 
-        XCTAssertEqual(prefs.customDictionaryEntries.map(\.boostsRecognition), [true, false, false, false])
+        XCTAssertEqual(storedBoosts, [true, false, false, false])
         XCTAssertNil(defaults.object(forKey: "customDictionaryBoostEnabled"))
         XCTAssertTrue(prefs.didMigrateDictionaryBoostSwitch)
     }
@@ -529,7 +539,7 @@ final class AppPreferencesMigrationTests: XCTestCase {
 
         prefs.runMigrations()
 
-        XCTAssertEqual(prefs.customDictionaryEntries.map(\.boostsRecognition), [true, false, false, false])
+        XCTAssertEqual(storedBoosts, [true, false, false, false])
     }
 
     func testBoostSwitchOnChangesNoEntryAndIsRemoved() {
@@ -538,7 +548,7 @@ final class AppPreferencesMigrationTests: XCTestCase {
 
         prefs.runMigrations()
 
-        XCTAssertEqual(prefs.customDictionaryEntries.map(\.boostsRecognition), [true, true, true, true])
+        XCTAssertEqual(storedBoosts, [true, true, true, true])
         XCTAssertNil(defaults.object(forKey: "customDictionaryBoostEnabled"))
     }
 
@@ -551,13 +561,72 @@ final class AppPreferencesMigrationTests: XCTestCase {
 
         prefs.runMigrations()
 
-        XCTAssertEqual(prefs.customDictionaryEntries.map(\.boostsRecognition), [true, true, false, false],
+        XCTAssertEqual(storedBoosts, [true, true, false, false],
                        "a correction the user switched back on stays on")
     }
 
-    func testBoostSwitchMigrationLeavesAnEmptyDictionaryUnwritten() {
+    // MARK: - Cantonese starter dictionary (Task 3)
+
+    /// A fresh install gets the starter set, with the dictionary switched on — a
+    /// dictionary that is off does nothing at all, so seeding without switching it on
+    /// would leave the words inert. Deleting them keeps them deleted: the seed never
+    /// re-runs.
+    func testFreshInstallGetsTheCantoneseStarterDictionary() {
         prefs.runMigrations()
 
-        XCTAssertNil(defaults.object(forKey: "customDictionaryData"))
+        XCTAssertEqual(prefs.customDictionaryEntries, CustomDictionary.cantoneseStarterEntries)
+        XCTAssertTrue(prefs.customDictionaryEnabled)
+        XCTAssertTrue(prefs.didSeedCantoneseDictionary)
+
+        prefs.customDictionaryEntries = []
+        prefs.runMigrations()
+
+        XCTAssertEqual(prefs.customDictionaryEntries, [], "deleted starter entries stay deleted")
+    }
+
+    /// An existing install gains only the words it does not already know — here its own
+    /// "GitHub" entry (written the other way round) blocks the starter "GitHub", and
+    /// the other fifteen are appended after it.
+    func testExistingInstallGainsOnlyTheMissingStarterEntries() {
+        // The old boost switch is on, so the migration leaves the stored entry alone and
+        // the test sees only what the seed does.
+        defaults.set(true, forKey: "customDictionaryBoostEnabled")
+        let own = CustomDictionaryEntry(original: "GitHub", replacement: "github")
+        prefs.customDictionaryEntries = [own]
+        prefs.customDictionaryEnabled = false
+
+        prefs.runMigrations()
+
+        XCTAssertEqual(prefs.customDictionaryEntries.first, own)
+        XCTAssertEqual(prefs.customDictionaryEntries.count,
+                       1 + CustomDictionary.cantoneseStarterEntries.count - 1)
+        XCTAssertTrue(prefs.customDictionaryEnabled,
+                      "the seed switches the dictionary on when it adds words")
+    }
+
+    /// The user's spelling blocks the seed even when they typed the word in another case.
+    func testSeedDeduplicatesAgainstExistingEntriesCaseInsensitively() {
+        prefs.customDictionaryEntries = [CustomDictionaryEntry(original: "github", replacement: "GitHub")]
+
+        prefs.runMigrations()
+
+        XCTAssertEqual(prefs.customDictionaryEntries.filter {
+            $0.original.lowercased() == "github"
+        }.count, 1)
+    }
+
+    /// When the dictionary already knows every starter word, the seed writes nothing
+    /// and leaves the switch exactly as the user had it.
+    func testSeedAddsNothingWhenEverythingIsAlreadyKnown() {
+        // The old boost switch is on, so the migration leaves the stored entries alone.
+        defaults.set(true, forKey: "customDictionaryBoostEnabled")
+        prefs.customDictionaryEntries = CustomDictionary.cantoneseStarterEntries
+        prefs.customDictionaryEnabled = false
+
+        prefs.runMigrations()
+
+        XCTAssertEqual(prefs.customDictionaryEntries, CustomDictionary.cantoneseStarterEntries)
+        XCTAssertFalse(prefs.customDictionaryEnabled)
+        XCTAssertTrue(prefs.didSeedCantoneseDictionary)
     }
 }
