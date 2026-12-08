@@ -152,6 +152,8 @@ enum WritingStyleText {
         case WritingStyle.rawID: return String(localized: "Raw")
         case WritingStyle.proID: return String(localized: "Pro")
         case WritingStyle.personalID: return String(localized: "Personal")
+        case WritingStyle.cantoneseWrittenID: return String(localized: "Cantonese Written")
+        case WritingStyle.cantoneseSpokenID: return String(localized: "Cantonese Spoken")
         default: return style.name.isEmpty ? String(localized: "Untitled style") : style.name
         }
     }
@@ -161,6 +163,8 @@ enum WritingStyleText {
         case WritingStyle.rawID: return String(localized: "Your words, corrected. Nothing reworded.")
         case WritingStyle.proID: return String(localized: "Full sentences, careful punctuation.")
         case WritingStyle.personalID: return String(localized: "Relaxed tone, short sentences.")
+        case WritingStyle.cantoneseWrittenID: return String(localized: "Spoken Cantonese becomes written Traditional Chinese.")
+        case WritingStyle.cantoneseSpokenID: return String(localized: "Cantonese kept exactly as spoken.")
         default: return style.instructions
         }
     }
@@ -170,6 +174,8 @@ enum WritingStyleText {
         case WritingStyle.rawID: return String(localized: "So see you Thursday for the demo, right?")
         case WritingStyle.proID: return String(localized: "See you on Thursday for the demo.")
         case WritingStyle.personalID: return String(localized: "See you Thursday for the demo!")
+        case WritingStyle.cantoneseWrittenID: return String(localized: "我昨天去了超市買菜。")
+        case WritingStyle.cantoneseSpokenID: return String(localized: "我尋日去咗超市買餸。")
         default: return nil
         }
     }

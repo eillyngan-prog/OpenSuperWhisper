@@ -36,6 +36,11 @@ public protocol CorePreferences: AnyObject, Sendable {
 
     // LLM cleanup
     var aiBackend: String { get }
+    /// Convert spoken Cantonese to written Traditional Chinese (Task 2). Off by default.
+    /// Read by the app when it builds a clip's `TranscriptionSettings` — the deterministic
+    /// script conversion in `TranscriptionPostProcessing.finish` — and by the dictionary seed,
+    /// which gates its spoken-to-written pairs on it (Task 3).
+    var convertSpokenCantonese: Bool { get }
     var aiRemoteEndpoint: String { get }
     var aiRemoteModel: String { get }
     var aiRemoteAPIKey: String? { get }

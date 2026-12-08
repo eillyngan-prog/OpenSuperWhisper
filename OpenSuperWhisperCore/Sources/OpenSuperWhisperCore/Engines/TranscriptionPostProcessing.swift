@@ -11,11 +11,14 @@ import Foundation
 /// so `EveryEngineFinishesTests` checks that they all do.
 enum TranscriptionPostProcessing {
 
-    /// Trims, applies Asian autocorrect and the custom dictionary, and reports silence.
+    /// Trims, converts Simplified to Traditional when the user asked for it, applies Asian
+    /// autocorrect and the custom dictionary, and reports silence.
     ///
     /// The order is not arbitrary: autocorrect rewrites spacing inside CJK text, and dictionary
     /// rules match on word boundaries, so running the dictionary first would have it matching
-    /// against spacing that is about to change.
+    /// against spacing that is about to change. The script conversion sits between them for
+    /// the same reason — the dictionary's spoken-to-written pairs are written in Traditional
+    /// characters, so they must match against Traditional text.
     static func finish(_ text: String, settings: TranscriptionSettings) -> String {
         finish(text, settings: settings, formatText: CoreAccess.formatText)
     }
@@ -29,6 +32,10 @@ enum TranscriptionPostProcessing {
 
         if settings.shouldApplyAsianAutocorrect && !processed.isEmpty {
             processed = formatText(processed)
+        }
+
+        if settings.shouldConvertToTraditionalChinese && !processed.isEmpty {
+            processed = TraditionalChineseConverter.convert(processed)
         }
 
         if settings.shouldApplyCustomDictionary {

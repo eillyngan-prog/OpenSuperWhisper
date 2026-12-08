@@ -18,6 +18,10 @@ public struct TranscriptionSettings: Sendable {
     public var useAsianAutocorrect: Bool
     public var customDictionaryEnabled: Bool
     public var customDictionaryEntries: [CustomDictionaryEntry]
+    /// Convert Simplified Chinese to Traditional before the dictionary rewrite (Task 2). Set
+    /// from the `convertSpokenCantonese` preference; off by default, so existing behaviour is
+    /// preserved until the user turns it on.
+    public var convertToTraditionalChinese: Bool
     public var useSurroundingTextAsContext: Bool
     /// The snippet triggers to bias recognition toward, already gated by the host's snippet
     /// switches. Set per clip, and only for a dictation: snippets are expanded by the host after
@@ -34,7 +38,7 @@ public struct TranscriptionSettings: Sendable {
                 initialPrompt: String, useBeamSearch: Bool, beamSize: Int, useAsianAutocorrect: Bool,
                 customDictionaryEnabled: Bool,
                 customDictionaryEntries: [CustomDictionaryEntry], useSurroundingTextAsContext: Bool,
-                snippetTriggers: [String] = []) {
+                snippetTriggers: [String] = [], convertToTraditionalChinese: Bool = false) {
         self.selectedLanguage = selectedLanguage
         self.translateToEnglish = translateToEnglish
         self.suppressBlankAudio = suppressBlankAudio
@@ -49,6 +53,7 @@ public struct TranscriptionSettings: Sendable {
         self.customDictionaryEntries = customDictionaryEntries
         self.useSurroundingTextAsContext = useSurroundingTextAsContext
         self.snippetTriggers = snippetTriggers
+        self.convertToTraditionalChinese = convertToTraditionalChinese
     }
 
     public var isAsianLanguage: Bool {
@@ -61,6 +66,15 @@ public struct TranscriptionSettings: Sendable {
 
     public var shouldApplyCustomDictionary: Bool {
         customDictionaryEnabled && !customDictionaryEntries.isEmpty
+    }
+
+    /// Whether the deterministic Simplified → Traditional conversion runs for this clip.
+    /// Language-gated, not just preference-gated: Japanese kanji share code points with
+    /// Simplified characters (国 is both), so converting Japanese text would rewrite it. With
+    /// `"auto"` the language is unknown, so conversion stays off — a miss, never a wrong
+    /// conversion — until a Chinese language is resolved for the clip.
+    public var shouldConvertToTraditionalChinese: Bool {
+        convertToTraditionalChinese && (selectedLanguage == "zh" || selectedLanguage == "yue")
     }
 
     /// Everything this clip's recognition leans toward: the terms of the dictionary entries that

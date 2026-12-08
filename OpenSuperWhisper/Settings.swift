@@ -468,6 +468,13 @@ class SettingsViewModel: ObservableObject {
         }
     }
 
+    /// Convert spoken Cantonese to written Traditional Chinese (Task 2). Off by default.
+    /// Unlike the Cantonese styles, this works even when AI cleanup is off: it drives the
+    /// deterministic script conversion in `TranscriptionPostProcessing.finish`.
+    @Published var convertSpokenCantonese: Bool {
+        didSet { AppPreferences.shared.convertSpokenCantonese = convertSpokenCantonese }
+    }
+
     /// True when anything needs the LLM: prose cleanup or the per-app formatting rules. Both feed
     /// the same backend, so this is what gates the backend UI and its connection probe.
     var llmCleanupInUse: Bool { aiPostProcessingEnabled || appContextFormattingEnabled }
@@ -1105,6 +1112,7 @@ class SettingsViewModel: ObservableObject {
         self.unloadWhisperModelWhenIdle = prefs.unloadWhisperModelWhenIdle
         self.addSpaceAfterSentence = prefs.addSpaceAfterSentence
         self.aiPostProcessingEnabled = prefs.aiPostProcessingEnabled
+        self.convertSpokenCantonese = prefs.convertSpokenCantonese
         self.aiBackend = prefs.aiBackend
         self.aiOllamaEndpoint = prefs.aiOllamaEndpoint
         self.aiOllamaModel = prefs.aiOllamaModel
@@ -1549,7 +1557,8 @@ extension TranscriptionSettings {
             useAsianAutocorrect: prefs.useAsianAutocorrect,
             customDictionaryEnabled: prefs.customDictionaryEnabled,
             customDictionaryEntries: prefs.customDictionaryEntries,
-            useSurroundingTextAsContext: prefs.useSurroundingTextAsContext)
+            useSurroundingTextAsContext: prefs.useSurroundingTextAsContext,
+            convertToTraditionalChinese: prefs.convertSpokenCantonese)
     }
 }
 
