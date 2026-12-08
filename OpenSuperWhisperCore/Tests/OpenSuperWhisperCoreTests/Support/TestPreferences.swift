@@ -36,6 +36,7 @@ final class TestPreferences: CorePreferences, @unchecked Sendable {
         var retentionMaxAgeUnit = "days"
 
         var aiBackend = "ollama"
+        var convertSpokenCantonese = false
         var aiRemoteEndpoint = ""
         var aiRemoteModel = ""
         var aiRemoteAPIKey: String?
@@ -156,6 +157,10 @@ final class TestPreferences: CorePreferences, @unchecked Sendable {
     var aiBackend: String {
         get { self[\.aiBackend] }
         set { self[\.aiBackend] = newValue }
+    }
+    var convertSpokenCantonese: Bool {
+        get { self[\.convertSpokenCantonese] }
+        set { self[\.convertSpokenCantonese] = newValue }
     }
     var aiRemoteEndpoint: String {
         get { self[\.aiRemoteEndpoint] }

@@ -29,8 +29,21 @@ struct TextAIInstructions: View {
                   text: $viewModel.aiPostProcessingClosing,
                   defaultText: LLMPostProcessor.defaultClosingInstruction,
                   height: 56)
+        conversionRow
         TextAILine(advanced: true) { TextAIFootnote(explanation) }
         failureLine
+    }
+
+    /// Spoken Cantonese → written Traditional Chinese. Shown whether AI cleanup is on or not:
+    /// the switch drives the deterministic script conversion that runs on every transcription,
+    /// not the LLM pass. The two Cantonese writing styles do the same job through the model;
+    /// this is the part that works without one.
+    private var conversionRow: some View {
+        SettingRow("Convert spoken Cantonese",
+                   hint: "Turns spoken Cantonese into written Traditional Chinese: 咗 becomes 了, 喺 becomes 在, 嘅 becomes 的. Simplified characters from the transcription engine become Traditional ones first, so the dictionary's spoken-to-written pairs match. Off by default.",
+                   advanced: true) {
+            Toggle("", isOn: $viewModel.convertSpokenCantonese).labelsHidden()
+        }
     }
 
     private var explanation: LocalizedStringKey {

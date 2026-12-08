@@ -49,6 +49,7 @@ final class DefaultsKeySnapshotTests: XCTestCase {
         "cachedRemoteModels",
         "clipboardRestoreDelayMs",
         "contextAwareModelMode",
+        "convertSpokenCantonese",
         "crashReportMode",
         "customDictionaryData",
         "customDictionaryEnabled",
@@ -204,6 +205,7 @@ final class DefaultsKeySnapshotTests: XCTestCase {
         assertWrites("selectedWhisperModelPath") { prefs.selectedWhisperModelPath = "/m.bin" }
         assertWrites("fluidAudioModelVersion") { prefs.fluidAudioModelVersion = "v2" }
         assertWrites("whisperLanguage") { prefs.whisperLanguage = "fr" }
+        assertWrites("convertSpokenCantonese") { prefs.convertSpokenCantonese = true }
         assertWrites("writingStyleID") { prefs.writingStyleID = WritingStyle.proID }
         assertWrites("customWritingStylesData") {
             prefs.customWritingStyles = [WritingStyle(name: "Charity", instructions: "Warm.")]
@@ -393,6 +395,7 @@ final class DefaultsKeySnapshotTests: XCTestCase {
         XCTAssertNil(prefs.selectedModelPath)
         XCTAssertEqual(prefs.fluidAudioModelVersion, "v3")
         XCTAssertEqual(prefs.whisperLanguage, "en")
+        XCTAssertEqual(prefs.convertSpokenCantonese, false)
         XCTAssertEqual(prefs.translateToEnglish, false)
         XCTAssertEqual(prefs.suppressBlankAudio, true)
         XCTAssertEqual(prefs.showTimestamps, false)

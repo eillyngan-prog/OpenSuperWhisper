@@ -293,6 +293,15 @@ final class AppPreferences {
     
     @UserDefault(key: "whisperLanguage", defaultValue: "en")
     var whisperLanguage: String
+
+    /// Convert spoken Cantonese to written Traditional Chinese. Off by default, so existing
+    /// behaviour is preserved until the user turns it on. When on, transcriptions run through
+    /// the deterministic Simplified → Traditional converter before the dictionary rewrite, and
+    /// the dictionary's spoken-to-written pairs become active. The two Cantonese writing
+    /// styles do the same job through the LLM cleanup pass; this toggle is the part that works
+    /// even when AI cleanup is off.
+    @UserDefault(key: "convertSpokenCantonese", defaultValue: false)
+    var convertSpokenCantonese: Bool
     
     // Transcription settings
     @UserDefault(key: "translateToEnglish", defaultValue: false)
