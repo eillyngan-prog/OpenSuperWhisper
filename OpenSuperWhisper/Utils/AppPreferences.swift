@@ -19,6 +19,7 @@ final class AppPreferences {
         migrateDictionaryBoostSwitch()
         seedAppContextPresetsIfNeeded()
         seedTerminalInsertionRulesIfNeeded()
+        seedCantoneseDictionaryIfNeeded()
         migrateGroqToRemote()
         migrateAIProviderToBackend()
         migrateEndChime()
@@ -666,6 +667,14 @@ final class AppPreferences {
         "fr": "euh|heu|hum|hmm|mm",
         // Never "um": it means "at" and "in order to".
         "de": "äh|ähm|öhm|hmm|mm",
+        // Cantonese (Task 3): start small — 呃 and 嗯 are fillers and nothing else, so they
+        // are safe to strip. Note the pattern wraps them in `\b`, and ICU reports no word
+        // boundary between two Han ideographs: a filler at the start of the text, or after
+        // a space or punctuation mark, is removed; one wedged between two Cantonese words
+        // ("我呃尋日") is not. Leading fillers are the common case — "呃，我尋日…" — so the
+        // list still earns its place; mid-sentence ones need a CJK-aware filler pattern,
+        // which is a follow-up, not this change.
+        "yue": "呃|嗯",
     ]
 
     /// Below this, the recognizer's guess about a short text is not trusted.
@@ -1047,6 +1056,37 @@ final class AppPreferences {
             appInsertionRules += additions
         }
         didSeedTerminalInsertionRules = true
+    }
+
+    /// Flips true once the Cantonese starter dictionary has been seeded, so a user who
+    /// deletes an entry keeps it deleted (we never re-seed). See
+    /// `seedCantoneseDictionaryIfNeeded`.
+    @UserDefault(key: "didSeedCantoneseDictionary", defaultValue: false)
+    var didSeedCantoneseDictionary: Bool
+
+    /// One-time seed of the Cantonese starter dictionary (Task 3): the always-on names and
+    /// terms from `CustomDictionary.cantoneseStarterEntries`. Adds only the entries the
+    /// dictionary does not already know — matched case-insensitively on any trigger, the
+    /// same way onboarding checks — so an existing install gains the new words without
+    /// duplicating its own, and a deleted entry never comes back.
+    ///
+    /// When entries are added, the dictionary is also switched on. It ships off, and a
+    /// dictionary that is off does nothing at all: no rewrite, and no recognition boost
+    /// either (`TranscriptionSettings.recognitionBoostTerms` and
+    /// `CorePreferences.dictionaryBoostTerms` both read nothing while it is off). This is
+    /// the same rule onboarding applies when the user adds words (`commitWords`). When
+    /// nothing is added, the switch is left exactly as the user had it.
+    private func seedCantoneseDictionaryIfNeeded() {
+        guard !didSeedCantoneseDictionary else { return }
+        let existing = customDictionaryEntries
+        let missing = CustomDictionary.cantoneseStarterEntries.filter { entry in
+            !entry.triggers.contains { OnboardingWords.isKnown($0, in: existing) }
+        }
+        if !missing.isEmpty {
+            customDictionaryEntries = existing + missing
+            customDictionaryEnabled = true
+        }
+        didSeedCantoneseDictionary = true
     }
 
     // Clipboard settings

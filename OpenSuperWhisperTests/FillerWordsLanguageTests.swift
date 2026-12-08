@@ -40,6 +40,43 @@ final class FillerWordsLanguageTests: XCTestCase {
         XCTAssertEqual(cleaned("Je euh pense que um reste.", "fr"), "Je pense que um reste.")
     }
 
+    // MARK: - Cantonese (Task 3)
+
+    /// The yue list is 呃 and 嗯 only, and it follows the declared language: a Cantonese
+    /// dictation loses its leading filler, a trailing one, and nothing else.
+    func testCantoneseRemovesLeadingAndTrailingFillers() {
+        XCTAssertEqual(cleaned("呃 我尋日去咗超市", "yue"), "我尋日去咗超市")
+        XCTAssertEqual(cleaned("我尋日去咗超市 嗯", "yue"), "我尋日去咗超市")
+        XCTAssertEqual(cleaned("嗯 呃 我尋日去咗超市", "yue"), "我尋日去咗超市")
+    }
+
+    /// The list is language-gated: the same words in another language's dictation are
+    /// left alone (the unknown-language fallback only removes hums).
+    func testCantoneseFillersAreNotRemovedForOtherLanguages() {
+        XCTAssertEqual(cleaned("呃 我尋日去咗超市", "en"), "呃 我尋日去咗超市")
+        XCTAssertEqual(cleaned("呃 我尋日去咗超市", "xx"), "呃 我尋日去咗超市")
+    }
+
+    /// Known limit, pinned so a future fix knows this test to update: the pattern wraps
+    /// the words in `\b`, and ICU reports no word boundary between two Han ideographs,
+    /// so a filler wedged between two Cantonese words is not removed.
+    func testCantoneseFillerBetweenTwoWordsIsNotRemoved() {
+        XCTAssertEqual(cleaned("我呃尋日去咗超市", "yue"), "我呃尋日去咗超市")
+    }
+
+    /// Same limit, other side: after a leading filler, a full-width comma is not the
+    /// ASCII comma the pattern eats, so it stays behind.
+    func testCantoneseFillerBeforeAFullWidthCommaLeavesTheComma() {
+        XCTAssertEqual(cleaned("呃，我尋日去咗超市", "yue"), "，我尋日去咗超市")
+    }
+
+    func testYuePatternIsItsOwnList() {
+        let stock = AppPreferences.defaultFillerPattern
+        let pattern = AppPreferences.fillerPattern(forLanguage: "yue", customPattern: stock)
+        XCTAssertTrue(pattern.contains("呃|嗯"))
+        XCTAssertFalse(pattern.contains("um"))
+    }
+
     func testEnglishListIsUnchanged() {
         XCTAssertEqual(cleaned("So um I uh think, er, yes", "en"), "So I think, yes")
         XCTAssertEqual(cleaned("So um I think", "en-US"), "So I think")

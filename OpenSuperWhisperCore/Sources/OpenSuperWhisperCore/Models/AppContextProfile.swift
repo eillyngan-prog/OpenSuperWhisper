@@ -97,6 +97,11 @@ extension AppContextProfile {
         the body in short paragraphs separated by a blank line, then the sign-off ("Best \
         regards,") and the name each on their own line. Keep the speaker's words and tone. No \
         Markdown symbols.
+
+        The speaker dictates in Cantonese, often mixed with English in one sentence. Convert \
+        the Cantonese to written Traditional Chinese (咗 becomes 了, 喺 becomes 在, 嘅 becomes \
+        的, 點解 becomes 為什麼), and keep English words, names and technical terms exactly as \
+        said.
         """
 
     static let messagesPreset = AppContextProfile(
@@ -107,7 +112,20 @@ extension AppContextProfile {
     static let whatsAppPreset = AppContextProfile(
         bundleIdentifier: "net.whatsapp.WhatsApp",
         appName: "WhatsApp",
-        instructions: chatInstructions)
+        instructions: whatsAppInstructions)
+
+    /// WhatsApp is where Cantonese is dictated as spoken, so it gets its own wording rather
+    /// than sharing the language-neutral chat rules with Messages: same shape (short, casual,
+    /// no greeting or sign-off, no formatting), plus keep-it-as-spoken.
+    private static let whatsAppInstructions = """
+        Write the dictation as a chat message: short sentences, casual tone kept as spoken, no \
+        greeting or sign-off added. No formatting of any kind: no Markdown, no bullets, no \
+        headings. Do not add, remove or rephrase anything else.
+
+        The speaker dictates in Cantonese, often mixed with English in one sentence. Keep the \
+        Cantonese exactly as spoken — 咗 stays 咗, 喺 stays 喺, 嘅 stays 嘅 — in Traditional \
+        Chinese characters, and keep English words inline exactly as said.
+        """
 
     private static let chatInstructions = """
         Write the dictation as a chat message: short sentences, casual tone kept as spoken, no \
@@ -157,7 +175,44 @@ extension AppContextProfile {
         slackPreset, terminalPreset,
         notesPreset, mailPreset, outlookPreset, messagesPreset, whatsAppPreset,
         notionPreset, obsidianPreset, pagesPreset, wordPreset,
+        vsCodePreset, cursorPreset,
     ]
+
+    /// Coding-prompt presets: dictation into VS Code or Cursor is a prompt for the editor's AI,
+    /// not prose. The speaker dictates in Cantonese mixed with English; the output is one clear
+    /// instruction to act on. The Terminal preset is the model for the symbol wording.
+    static let vsCodePreset = AppContextProfile(
+        bundleIdentifier: "com.microsoft.VSCode",
+        appName: "VS Code",
+        instructions: codingPromptInstructions)
+
+    /// Cursor's bundle identifier is the ToDesktop one (`com.todesktop.230313mzl4w4u92`) —
+    /// confirmed by Cursor staff as stable and never changing — not a `com.cursor.*` id.
+    static let cursorPreset = AppContextProfile(
+        bundleIdentifier: "com.todesktop.230313mzl4w4u92",
+        appName: "Cursor",
+        instructions: codingPromptInstructions)
+
+    private static let codingPromptInstructions = """
+        Turn the dictation into one clear coding instruction for the editor's AI assistant. \
+        Output only the instruction — no greeting, no explanation, no answering the question, \
+        no surrounding quotes, no trailing period unless the instruction itself needs one.
+
+        The speaker dictates in Cantonese mixed with English. Convert the Cantonese framing to \
+        written Traditional Chinese (咗 becomes 了, 喺 becomes 在, 嘅 becomes 的), unless the \
+        Cantonese Spoken style is selected, in which case keep it as spoken. Keep code \
+        identifiers, file paths, symbol names and English technical terms exactly as said.
+
+        Spoken word to symbol (when used as a symbol):
+        slash → /   dot or period → .   underscore → _   dash or hyphen → -   colon → :
+        open/close paren → ( )   open/close brace → { }   open/close bracket → [ ]
+        No spaces around / . - _ : in paths, identifiers, or flags: "src slash main dot swift" → src/main.swift
+        Letters and digits that form an identifier join with NO spaces.
+
+        Examples:
+        "幫我喺 app dot swift 加個 button" → 幫我在 app.swift 加一個 button
+        "改咗個 function 叫 fetch user data" → 改了名為 fetchUserData 的 function
+        """
 
     /// The two presets every install seeded before the list grew. An install that has seeded and
     /// recorded nothing else was offered exactly these.

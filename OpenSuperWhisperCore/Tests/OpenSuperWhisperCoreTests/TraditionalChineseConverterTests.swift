@@ -195,4 +195,60 @@ final class TraditionalChineseConverterTests: CoreTestCase {
                                               formatText: { $0 }),
             "去超市買東西")
     }
+
+    // MARK: - Spoken Cantonese → written (Task 3)
+
+    func testSpokenParticlesBecomeWrittenOnes() {
+        XCTAssertEqual(TraditionalChineseConverter.convertSpokenToWritten("我去咗"), "我去了")
+        XCTAssertEqual(TraditionalChineseConverter.convertSpokenToWritten("喺邊度"), "在哪裡")
+        XCTAssertEqual(TraditionalChineseConverter.convertSpokenToWritten("做咩嘢"), "做什麼嘢")
+        XCTAssertEqual(TraditionalChineseConverter.convertSpokenToWritten("佢嘅書"), "佢的書")
+    }
+
+    func testSpokenPhrasesBecomeWrittenOnes() {
+        XCTAssertEqual(TraditionalChineseConverter.convertSpokenToWritten("點解你唔去"), "為什麼你唔去")
+        XCTAssertEqual(TraditionalChineseConverter.convertSpokenToWritten("我尋日去咗超市"), "我昨天去了超市")
+        XCTAssertEqual(TraditionalChineseConverter.convertSpokenToWritten("聽日返工"), "明天上班")
+        XCTAssertEqual(TraditionalChineseConverter.convertSpokenToWritten("一齊食飯"), "一齊吃飯")
+        XCTAssertEqual(TraditionalChineseConverter.convertSpokenToWritten("呢度同嗰度"), "這裡同那裡")
+        XCTAssertEqual(TraditionalChineseConverter.convertSpokenToWritten("宜家去"), "現在去")
+    }
+
+    /// Only whole phrases are mapped: a lone 返 is never rewritten, because 返屋企
+    /// (go home) is not 上班 (go to work). The LLM pass covers that one.
+    func testALoneCharacterIsNeverRewritten() {
+        XCTAssertEqual(TraditionalChineseConverter.convertSpokenToWritten("返屋企"), "返屋企")
+        XCTAssertEqual(TraditionalChineseConverter.convertSpokenToWritten("返工返屋企"), "上班返屋企")
+    }
+
+    func testSpokenConversionKeepsEnglishAndEmptyInput() {
+        XCTAssertEqual(TraditionalChineseConverter.convertSpokenToWritten("用GitHub開咗個PR"),
+                       "用GitHub開了個PR")
+        XCTAssertEqual(TraditionalChineseConverter.convertSpokenToWritten(""), "")
+    }
+
+    /// Spoken-to-written runs under the same gate as script conversion — the toggle, and
+    /// only for Chinese — and before the dictionary, so a dictionary pair naming the
+    /// written form matches what this step produced.
+    func testSpokenConversionRunsBeforeTheDictionaryWhenConversionIsOn() {
+        var settings = settings(language: "yue", convert: true)
+        settings.customDictionaryEnabled = true
+        settings.customDictionaryEntries = [
+            CustomDictionaryEntry(original: "上班", replacement: "去上班"),
+        ]
+        XCTAssertEqual(
+            TranscriptionPostProcessing.finish("我返工", settings: settings, formatText: { $0 }),
+            "我去上班")
+    }
+
+    func testSpokenConversionDoesNotRunWhenConversionIsOff() {
+        var settings = settings(language: "yue", convert: false)
+        settings.customDictionaryEnabled = true
+        settings.customDictionaryEntries = [
+            CustomDictionaryEntry(original: "上班", replacement: "去上班"),
+        ]
+        XCTAssertEqual(
+            TranscriptionPostProcessing.finish("我返工", settings: settings, formatText: { $0 }),
+            "我返工")
+    }
 }

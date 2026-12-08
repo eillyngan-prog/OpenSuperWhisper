@@ -59,6 +59,7 @@ final class DefaultsKeySnapshotTests: XCTestCase {
         "dictionarySuggestionsData",
         "didMigrateDictionaryBoostSwitch",
         "didSeedAppContextPresets",
+        "didSeedCantoneseDictionary",
         "didSeedTerminalInsertionRules",
         "escCancelWithoutConfirmation",
         "feedbackPromptCampaign",
@@ -294,6 +295,7 @@ final class DefaultsKeySnapshotTests: XCTestCase {
             prefs.appContextProfiles = [AppContextProfile(bundleIdentifier: "com.example")]
         }
         assertWrites("didSeedAppContextPresets") { prefs.didSeedAppContextPresets = true }
+        assertWrites("didSeedCantoneseDictionary") { prefs.didSeedCantoneseDictionary = true }
         assertWrites("offeredAppContextPresets") { prefs.offeredAppContextPresets = ["com.example"] }
         assertWrites("perAppDisabledBundleIDs") { prefs.perAppDisabledBundleIDs = ["com.example"] }
         assertWrites("didSeedTerminalInsertionRules") { prefs.didSeedTerminalInsertionRules = true }
@@ -476,6 +478,7 @@ final class DefaultsKeySnapshotTests: XCTestCase {
         XCTAssertEqual(prefs.appInsertionRules, [])
         XCTAssertEqual(prefs.appContextProfiles, [])
         XCTAssertEqual(prefs.didSeedAppContextPresets, false)
+        XCTAssertEqual(prefs.didSeedCantoneseDictionary, false)
         XCTAssertEqual(prefs.offeredAppContextPresets, [])
         XCTAssertEqual(prefs.perAppDisabledBundleIDs, [])
         XCTAssertEqual(prefs.didSeedTerminalInsertionRules, false)

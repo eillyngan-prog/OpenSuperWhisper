@@ -168,6 +168,52 @@ public enum TraditionalChineseConverter {
     /// inside it.
     static let maxPhraseLength = 4
 
+    /// Spoken Cantonese → written Traditional Chinese (Task 3). The plan's starter pairs:
+    /// the particles and the common spoken words. Only whole phrases are mapped — a single
+    /// 返 is never rewritten on its own, because 返屋企 (go home) is not 上班 (go to work).
+    /// Applied by `convertSpokenToWritten`, only when conversion is on (see
+    /// `TranscriptionSettings.shouldConvertToTraditionalChinese`): dictionary entries cannot
+    /// be gated on the toggle — every entry in the dictionary rewrites whenever the
+    /// dictionary is on — so these pairs live here, not in the dictionary seed, and the
+    /// user turns them on and off with the one switch. The LLM pass (Cantonese Written
+    /// style) covers the rest, including 返屋企 → 回家.
+    static let spokenToWritten: [String: String] = [
+        "咗": "了", "喺": "在", "嘅": "的", "咩": "什麼",
+        "點解": "為什麼", "邊度": "哪裡", "呢度": "這裡", "嗰度": "那裡",
+        "宜家": "現在", "尋日": "昨天", "聽日": "明天", "返工": "上班", "食飯": "吃飯",
+    ]
+
+    /// Longest spoken phrase in the table.
+    static let maxSpokenPhraseLength = 2
+
+    /// Converts spoken Cantonese forms to their written equivalents. Longest match first;
+    /// text the table does not know passes through unchanged.
+    public static func convertSpokenToWritten(_ text: String) -> String {
+        guard !text.isEmpty else { return text }
+        let chars = Array(text)
+        var result = ""
+        result.reserveCapacity(text.count)
+        var index = 0
+        while index < chars.count {
+            var matched = false
+            var length = min(maxSpokenPhraseLength, chars.count - index)
+            while length > 0 {
+                let word = String(chars[index..<index + length])
+                if let written = spokenToWritten[word] {
+                    result += written
+                    index += length
+                    matched = true
+                    break
+                }
+                length -= 1
+            }
+            if matched { continue }
+            result.append(chars[index])
+            index += 1
+        }
+        return result
+    }
+
     /// Converts Simplified characters to Traditional. Characters and words the table does not
     /// know pass through unchanged, so the output is never worse than the input — at worst it
     /// still has a Simplified character in it.
